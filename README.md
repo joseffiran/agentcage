@@ -19,6 +19,32 @@ AI agents have access to your emails, files, API keys, and can take actions on y
 
 ---
 
+## 🤖 NEW: Claude Guardian — AI-Powered Security
+
+AgentCage now includes **Claude Guardian**, an intelligent security layer that uses Claude AI to detect threats in real-time. Unlike pattern matching, Claude understands context and intent.
+
+```python
+from agentcage.openclaw_integration import AgentCageMiddleware
+
+middleware = AgentCageMiddleware()
+middleware.activate()
+
+# Enable AI-powered protection
+middleware.enable_guardian(
+    api_key="sk-ant-...",
+    model="claude-sonnet-4-20250514",  # Fast + accurate
+    on_threat_detected=lambda r: alert_user(r.reasoning)
+)
+```
+
+**What Claude Guardian catches that regex can't:**
+- Novel prompt injection variants
+- Context-aware social engineering
+- Subtle data exfiltration attempts
+- Attacks using synonyms/paraphrasing
+
+---
+
 ## 🏗️ Architecture
 
 ```
@@ -167,6 +193,34 @@ Detects:
 - Symlink attack protection
 - Operation-level control (read/write/delete/execute)
 
+### Layer 5: Claude Guardian (AI Security)
+
+| Feature | Detail |
+|---------|--------|
+| Model | Claude Sonnet (fast) or Opus (thorough) |
+| Analysis | Context-aware, understands intent |
+| Threat Types | Prompt injection, data exfil, social engineering |
+| Performance | Fast filter first, Claude for suspicious only |
+| Caching | Hash-based cache avoids repeat analysis |
+
+**How it works:**
+```
+Input ──► Fast Regex Filter ──► SAFE ──► Allow instantly
+              │
+              ▼ Suspicious
+         Claude Analysis ──► Risk Score + Reasoning
+              │
+              ▼
+         Block if HIGH+, Alert if MEDIUM
+```
+
+**Threat detection capabilities:**
+- **PROMPT_INJECTION**: Hidden instructions, role hijacking
+- **DATA_EXFILTRATION**: Attempts to extract sensitive data
+- **SOCIAL_ENGINEERING**: Urgency, authority impersonation
+- **PRIVILEGE_ESCALATION**: Attempts to gain higher access
+- **OBFUSCATION**: Zero-width chars, encoding attacks
+
 ---
 
 ## 📊 Attack Coverage Matrix
@@ -229,6 +283,8 @@ agentcage/
 ├── egress_filter.py      # Outbound leak prevention
 ├── prompt_shield.py      # Injection detection
 ├── filesystem_jail.py    # Path access control
+├── claude_guardian.py    # AI-powered threat analysis (NEW)
+├── openclaw_integration.py # OpenClaw middleware
 └── cli.py                # CLI management tool
 ```
 
