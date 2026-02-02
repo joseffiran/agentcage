@@ -24,17 +24,19 @@ classifiers = [
 dependencies = [
     "pyotp>=2.9.0",
     "cryptography>=41.0.0",
+    "anthropic>=0.18.0",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest", "pytest-cov"]
+guardian = ["anthropic>=0.18.0"]
 
 [project.scripts]
 agentcage = "agentcage.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/yusuf/agentcage"
-Repository = "https://github.com/yusuf/agentcage"
+Homepage = "https://github.com/joseffiran/agentcage"
+Repository = "https://github.com/joseffiran/agentcage"
 
 [tool.setuptools.packages.find]
 include = ["agentcage*"]
