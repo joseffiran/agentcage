@@ -23,6 +23,26 @@ AI agents have access to your emails, files, API keys, and can take actions on y
 
 AgentCage now includes **Claude Guardian**, an intelligent security layer that uses Claude AI to detect threats in real-time. Unlike pattern matching, Claude understands context and intent.
 
+### Quick Start: Auto-Analyze & Protect
+
+```python
+from agentcage.openclaw_integration import analyze_and_protect
+
+# One command: scans your app, generates custom security plan, activates protection
+plan, middleware = analyze_and_protect(
+    "/path/to/your/app",
+    api_key="sk-ant-..."
+)
+
+# That's it! Your app is now protected with:
+# - Custom security rules based on YOUR code
+# - AI-powered threat detection
+# - App-specific filesystem jail
+# - Secrets identified for vault migration
+```
+
+### Manual Setup
+
 ```python
 from agentcage.openclaw_integration import AgentCageMiddleware
 
@@ -42,6 +62,28 @@ middleware.enable_guardian(
 - Context-aware social engineering
 - Subtle data exfiltration attempts
 - Attacks using synonyms/paraphrasing
+
+## 🔍 Security Analyzer — Auto-Configure for Your App
+
+The Security Analyzer scans your codebase and generates a **custom security plan**:
+
+```bash
+python security_analyzer.py /path/to/your/app --output config.py
+```
+
+**What it detects:**
+- API keys and secrets in code
+- Environment variable usage
+- File system operations
+- Network calls and external services
+- Database access patterns
+- Command execution risks
+- Authentication flows
+
+**What it generates:**
+- `SECURITY_PLAN.md` — Detailed security report
+- `agentcage_config.py` — Ready-to-use configuration
+- Custom rules tailored to YOUR app's architecture
 
 ---
 
@@ -241,16 +283,24 @@ Input ──► Fast Regex Filter ──► SAFE ──► Allow instantly
 ## 🔧 CLI Commands
 
 ```bash
+# Vault management
 python cli.py setup          # First-time vault setup
 python cli.py status         # Security dashboard
 python cli.py store KEY VAL  # Store a secret (requires TOTP)
 python cli.py get KEY        # Retrieve a secret (requires TOTP)
 python cli.py list           # List stored secrets
 python cli.py audit          # View audit log
+
+# Security testing
 python cli.py test-shield    # Test injection detection
 python cli.py test-egress    # Test leak prevention
 python cli.py test-jail      # Test filesystem restrictions
 python cli.py demo           # Run full demo
+
+# App analysis (NEW)
+python security_analyzer.py /path/to/app              # Analyze an app
+python security_analyzer.py /path/to/app --output config.py  # Generate config
+python claude_guardian.py                              # Demo guardian
 ```
 
 ---
@@ -283,7 +333,8 @@ agentcage/
 ├── egress_filter.py      # Outbound leak prevention
 ├── prompt_shield.py      # Injection detection
 ├── filesystem_jail.py    # Path access control
-├── claude_guardian.py    # AI-powered threat analysis (NEW)
+├── claude_guardian.py    # AI-powered threat analysis
+├── security_analyzer.py  # Auto-analyze & configure (NEW)
 ├── openclaw_integration.py # OpenClaw middleware
 └── cli.py                # CLI management tool
 ```

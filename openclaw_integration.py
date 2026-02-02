@@ -50,6 +50,14 @@ except ImportError:
     ClaudeGuardian = None
     RiskLevel = None
 
+# Security Analyzer - Auto-generate security plans
+try:
+    from .security_analyzer import SecurityAnalyzer, AppProfile, SecurityPlan
+    HAS_ANALYZER = True
+except ImportError:
+    HAS_ANALYZER = False
+    SecurityAnalyzer = None
+
 
 # ─── Global singleton ────────────────────────────────────
 _cage: Optional[AgentCage] = None
@@ -438,6 +446,109 @@ def guardian_stats() -> Optional[dict]:
     if guardian:
         return guardian.get_stats()
     return None
+
+
+# ─── Security Analyzer Functions ──────────────────────────
+
+def analyze_and_protect(
+    app_path: str,
+    api_key: Optional[str] = None,
+    auto_activate: bool = True,
+    save_config: bool = True
+) -> tuple[Optional["SecurityPlan"], Optional["AgentCageMiddleware"]]:
+    """
+    Analyze an application and auto-configure AgentCage protection.
+
+    This is the recommended way to protect a new application:
+    1. Scans the codebase for security patterns
+    2. Uses Claude to generate a custom security plan
+    3. Auto-configures AgentCage with app-specific rules
+    4. Enables Guardian AI protection
+
+    Args:
+        app_path: Path to the application to protect
+        api_key: Anthropic API key (or set ANTHROPIC_API_KEY env)
+        auto_activate: Immediately activate protection
+        save_config: Save generated config to app directory
+
+    Returns:
+        Tuple of (SecurityPlan, configured AgentCageMiddleware)
+
+    Example:
+        from agentcage.openclaw_integration import analyze_and_protect
+
+        plan, middleware = analyze_and_protect(
+            "/path/to/my/ai-agent",
+            api_key="sk-ant-..."
+        )
+
+        # Protection is now active with custom rules
+        print(f"Protected with {len(plan.recommended_rules)} custom rules")
+    """
+    if not HAS_ANALYZER:
+        print("⚠️ Security Analyzer not available")
+        return None, None
+
+    print(f"🔍 Analyzing {app_path}...")
+    analyzer = SecurityAnalyzer(api_key=api_key)
+    profile = analyzer.analyze_app(app_path)
+
+    print(f"🤖 Generating custom security plan...")
+    plan = analyzer.generate_security_plan()
+
+    print(f"\n📋 Security Plan for {plan.app_name}:")
+    print(f"   {plan.risk_summary}")
+    print(f"   Critical risks: {len(plan.critical_risks)}")
+    print(f"   Secrets to vault: {len(plan.secrets_to_vault)}")
+    print(f"   Custom rules: {len(plan.recommended_rules)}")
+
+    # Configure middleware with generated settings
+    middleware = AgentCageMiddleware(
+        allowed_paths=plan.allowed_paths
+    )
+
+    if auto_activate:
+        middleware.activate()
+
+        # Enable Guardian with app context
+        if api_key or os.environ.get("ANTHROPIC_API_KEY"):
+            middleware.enable_guardian(
+                api_key=api_key,
+                auto_block_threshold="HIGH"
+            )
+
+    if save_config:
+        from pathlib import Path
+        config_path = Path(app_path) / "agentcage_config.py"
+        analyzer.generate_agentcage_config(str(config_path))
+
+        plan_path = Path(app_path) / "SECURITY_PLAN.md"
+        plan_path.write_text(plan.to_markdown())
+        print(f"\n📄 Files saved:")
+        print(f"   - {config_path}")
+        print(f"   - {plan_path}")
+
+    return plan, middleware
+
+
+def quick_protect(
+    app_path: str,
+    api_key: Optional[str] = None
+) -> "AgentCageMiddleware":
+    """
+    Quick one-liner to analyze and protect an app.
+
+    Example:
+        from agentcage.openclaw_integration import quick_protect
+        middleware = quick_protect("/path/to/my/app")
+    """
+    _, middleware = analyze_and_protect(
+        app_path,
+        api_key=api_key,
+        auto_activate=True,
+        save_config=False
+    )
+    return middleware
 
 
 # ─── Telegram TOTP Integration ───────────────────────────
